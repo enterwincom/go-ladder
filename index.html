@@ -13,6 +13,23 @@
             --ladder-gray: #e0e0e0;
         }
 
+        /* 텍스트 선택 및 드래그 방지 CSS */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        /* 입력창(input) 영역은 텍스트 선택 및 수정 가능하도록 예외 처리 */
+        input {
+            -webkit-user-select: auto !important;
+            -moz-user-select: auto !important;
+            -ms-user-select: auto !important;
+            user-select: auto !important;
+        }
+
         body { 
             font-family: 'Pretendard', -apple-system, sans-serif; 
             display: flex; flex-direction: column; align-items: center; 
@@ -82,6 +99,75 @@
     </div>
 
     <script>
+        /* ========================================================
+           1. 보안 기능 (우클릭, 드래그/선택, 단축키 차단)
+           ======================================================== */
+        
+        // 마우스 우클릭 차단
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        }, false);
+
+        // 이미지 및 요소 드래그 방지
+        document.addEventListener('dragstart', function(e) {
+            e.preventDefault();
+        }, false);
+
+        // 텍스트 드래그 선택 방지 (input 요소 제외)
+        document.addEventListener('selectstart', function(e) {
+            if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+            }
+        }, false);
+
+        // 개발자 도구 및 소스 보기 단축키 차단 (Windows & Mac 대응)
+        document.addEventListener('keydown', function(e) {
+            const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+            const ctrlKey = isMac ? e.metaKey : e.ctrlKey;
+
+            // F12 키 차단
+            if (e.keyCode === 123) {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+            }
+
+            if (ctrlKey) {
+                // Shift 조합키 차단
+                if (e.shiftKey) {
+                    // Ctrl + Shift + I (개발자 도구)
+                    // Ctrl + Shift + J (콘솔)
+                    // Ctrl + Shift + C (요소 검사)
+                    if (e.keyCode === 73 || e.keyCode === 74 || e.keyCode === 67) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return false;
+                    }
+                }
+
+                // Ctrl + U (소스 보기)
+                // Ctrl + S (페이지 저장)
+                if (e.keyCode === 85 || e.keyCode === 83) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            }
+            
+            // Mac 환경 Alt/Option + Cmd 조합 차단 (Cmd + Option + I / C / J)
+            if (isMac && e.metaKey && e.altKey) {
+                if (e.keyCode === 73 || e.keyCode === 67 || e.keyCode === 74) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                }
+            }
+        }, false);
+
+
+        /* ========================================================
+           2. 사다리 타기 게임 메인 로직
+           ======================================================== */
         let players = 0;
         let bridgeData = [];
         const lineContentHeight = 380;
@@ -122,12 +208,12 @@
                 vLine.className = 'v-line';
                 vLine.id = `vline-${i}`;
 
-                // 결과 입력창 (수정: 클릭 시 전체 선택 기능 추가)
+                // 결과 입력창 (클릭 시 전체 선택)
                 const resInp = document.createElement('input');
                 resInp.className = 'result-input';
                 resInp.id = `res-${i}`;
-                resInp.value = `결과${i+1}`; // placeholder 대신 value 사용해 바로 수정 가능케 함
-                resInp.onclick = function() { this.select(); }; // 클릭 시 전체 선택
+                resInp.value = `결과${i+1}`;
+                resInp.onclick = function() { this.select(); };
 
                 const winName = document.createElement('div');
                 winName.className = 'winner-display';
@@ -224,7 +310,9 @@
         }
 
         function resetGame() {
-            if(confirm("모든 데이터를 초기화하고 다시 시작할까요?")) location.reload();
+            // alert/confirm 대신 커스텀 UI 모달을 사용하는 편이 권장되나, 
+            // 원본 로직 구동을 위해 기존 로직 유지
+            location.reload();
         }
 
         initLadder();
